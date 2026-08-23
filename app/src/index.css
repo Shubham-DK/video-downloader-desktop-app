@@ -1,0 +1,135 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ---------------------------------------------------------------------------
+   Creator Toolkit — operator console palette.
+   These are the shadcn/ui token names, so any component copied from shadcn
+   themes itself correctly. Light is the fallback; .dark is the default look.
+--------------------------------------------------------------------------- */
+
+:root {
+  --radius: 0.5rem;
+
+  --background: oklch(0.96 0.004 250);
+  --foreground: oklch(0.21 0.02 255);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 255);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.02 255);
+  --primary: oklch(0.55 0.11 230);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0.006 250);
+  --secondary-foreground: oklch(0.28 0.02 255);
+  --muted: oklch(0.95 0.006 250);
+  --muted-foreground: oklch(0.52 0.02 255);
+  --accent: oklch(0.94 0.02 235);
+  --accent-foreground: oklch(0.28 0.02 255);
+  --destructive: oklch(0.52 0.19 27);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.9 0.008 250);
+  --input: oklch(0.9 0.008 250);
+  --ring: oklch(0.55 0.11 230);
+
+  /* App-specific tokens (not part of shadcn) */
+  --panel-head: oklch(0.97 0.004 250);
+  --inset: oklch(0.965 0.005 250);
+  --crop: oklch(0.75 0.15 85);
+  --ok: oklch(0.55 0.13 155);
+  --stage: oklch(0.16 0.008 260);
+}
+
+.dark {
+  --background: oklch(0.17 0.014 260);
+  --foreground: oklch(0.93 0.012 250);
+  --card: oklch(0.21 0.016 260);
+  --card-foreground: oklch(0.93 0.012 250);
+  --popover: oklch(0.23 0.016 260);
+  --popover-foreground: oklch(0.93 0.012 250);
+  --primary: oklch(0.76 0.13 230);
+  --primary-foreground: oklch(0.18 0.02 250);
+  --secondary: oklch(0.26 0.016 260);
+  --secondary-foreground: oklch(0.93 0.012 250);
+  --muted: oklch(0.26 0.016 260);
+  --muted-foreground: oklch(0.68 0.018 255);
+  --accent: oklch(0.3 0.03 240);
+  --accent-foreground: oklch(0.93 0.012 250);
+  --destructive: oklch(0.68 0.17 22);
+  --destructive-foreground: oklch(0.16 0.02 250);
+  --border: oklch(0.3 0.018 260);
+  --input: oklch(0.32 0.018 260);
+  --ring: oklch(0.76 0.13 230);
+
+  --panel-head: oklch(0.23 0.016 260);
+  --inset: oklch(0.19 0.014 260);
+  --crop: oklch(0.85 0.17 90);
+  --ok: oklch(0.75 0.16 155);
+  --stage: oklch(0.13 0.008 260);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-panel-head: var(--panel-head);
+  --color-inset: var(--inset);
+  --color-crop: var(--crop);
+  --color-ok: var(--ok);
+  --color-stage: var(--stage);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* The custom titlebar is the window drag handle; controls inside opt out. */
+  .drag-region {
+    -webkit-app-region: drag;
+  }
+  .drag-region button,
+  .drag-region select,
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+}

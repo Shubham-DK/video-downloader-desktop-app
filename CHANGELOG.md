@@ -1,0 +1,90 @@
+# Changelog
+
+All notable changes to Creator Toolkit are recorded here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+this project uses [Semantic Versioning](https://semver.org/). While the major
+version is `0`, the API and UI may still change between minor releases.
+
+## [Unreleased]
+
+## [0.1.1] - 2026-08-16
+
+### Fixed
+
+- Download quality options showed odd numbers like `2026p` and `1350p` for
+  videos that aren't 16:9. YouTube encodes every rung at a standard width and
+  labels it by that rung, so a 1.9:1 cinemascope trailer's "2160p" is really
+  3840x2026 — labelling by raw pixel height matched nothing you saw on the site.
+  The options now read `2160p 4K`, `1440p HD`, `1080p HD`, `720p` and so on,
+  matching the site's own quality menu, while still downloading the exact
+  rendition you picked.
+
+## [0.1.0] - 2026-08-16
+
+First tracked release. Everything below was built before versioning started and
+is listed here as the starting baseline.
+
+### Added
+
+- **Frame Grabber** — open a local video, scrub a filmstrip timeline, and save
+  any frame losslessly at its native resolution. Captures are re-decoded from
+  the source by ffmpeg and written as PNG, so nothing is rescaled or
+  re-compressed.
+- **Crop overlay** with aspect-ratio presets (16:9, 4:3, 3:2, 1:1, 4:5, 2:3,
+  9:16, 21:9) plus a free mode. Drag to reposition, drag any edge or corner to
+  resize; a locked ratio is maintained throughout. The chosen ratio and rect
+  persist across restarts.
+- **Capture gallery** — browse every frame captured from a video, with a
+  thumbnail-size slider and a full-screen lightbox. Arrow keys, `Home`/`End`,
+  and a thumbnail strip navigate; `Esc` returns to the grid.
+- **Captures panel** listing this video's frames with previews, reveal, and a
+  delete that moves files to the Trash rather than erasing them.
+- **Download & Convert** — queue downloads from any yt-dlp-supported URL, pick
+  quality and container, or convert a local file. Jobs run in parallel and can
+  be cancelled individually.
+- Keyboard-driven scrubbing: `←`/`→` step one frame, `⇧`+arrow steps 5, `⌥`+arrow
+  steps 10, `Space` plays, `C` captures.
+- Native application menu, three-state theme (system / light / dark), a
+  collapsible sidebar, and a status bar showing the detected yt-dlp and ffmpeg
+  versions.
+- Captures are written to a `<video name>-frames` folder beside the source, so
+  several videos can share a directory without their frames mixing.
+- **Close Video** (`⌘⇧W`) releases the open file and everything it holds — the
+  decoder, pending work, and cached filmstrip and gallery images — so you can
+  move on to another video cleanly.
+- **What's New** dialog, reachable from Help or the version badge in the title
+  bar, showing the release notes. It appears once automatically after an
+  upgrade.
+
+### Fixed
+
+- Downloads that required merging separate video and audio streams silently
+  produced two unmerged files when the app was launched from Finder. A
+  GUI-launched app inherits a minimal `PATH` without Homebrew, so yt-dlp could
+  not find ffmpeg; it warns and still exits `0`. yt-dlp is now given an explicit
+  `--ffmpeg-location`, every spawned tool receives an augmented `PATH`, and a
+  completed download is verified on disk before being reported as saved.
+- Pasting into text fields did nothing. Setting a custom application menu
+  replaces Electron's default one, and `⌘X`/`⌘C`/`⌘V` only work when an Edit
+  menu registers those roles.
+- The video preview froze while scrubbing. Chromium fires no `seeked` event when
+  `currentTime` does not actually change, which stranded the seek queue and
+  swallowed every later scrub.
+- Hovering the filmstrip after locking a moment overwrote that locked position,
+  so leaving the strip returned to the wrong frame.
+- Crop dimensions reported in the UI could differ by a pixel from the file
+  written, because ffmpeg silently rounds crops to even sizes on
+  chroma-subsampled sources. Both sides now apply the same rounding.
+- The crop overlay sat one pixel off the picture; absolutely-positioned children
+  are placed against the padding box while `getBoundingClientRect()` includes
+  the border.
+- Lightbox buttons were unclickable because the overlay covers the window's
+  titlebar drag region, where the OS consumes mouse events.
+- Gallery tiles collapsed into thin bands and the grid loaded full-resolution
+  4K PNGs, making it crawl. Tiles now size to their content and the grid uses
+  small generated thumbnails, while the lightbox still shows the original file.
+
+[Unreleased]: https://example.invalid/compare/v0.1.1...HEAD
+[0.1.1]: https://example.invalid/releases/tag/v0.1.1
+[0.1.0]: https://example.invalid/releases/tag/v0.1.0
