@@ -89,7 +89,7 @@ export default function AiSettingsDialog({ open, onOpenChange, config, onConfig 
     setBusy(null);
     if (ok) {
       setKey("");
-      setResult({ ok: true, text: "Saved." });
+      onOpenChange(false);
     }
   };
 
