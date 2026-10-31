@@ -40,6 +40,37 @@ contextBridge.exposeInMainWorld("api", {
     return () => ipcRenderer.removeListener("frames:thumb", listener);
   },
 
+  // Sound Library
+  sfxState: () => ipcRenderer.invoke("sfx:state"),
+  sfxPickFolder: () => ipcRenderer.invoke("sfx:pick-folder"),
+  sfxSetRoot: (folder) => ipcRenderer.invoke("sfx:set-root", folder),
+  sfxScan: () => ipcRenderer.invoke("sfx:scan"),
+  sfxUpdate: (rel, patch) => ipcRenderer.invoke("sfx:update", { rel, patch }),
+  sfxEstimate: (opts) => ipcRenderer.invoke("sfx:estimate", opts),
+  sfxClassify: (opts) => ipcRenderer.invoke("sfx:classify", opts),
+  sfxCancel: () => ipcRenderer.invoke("sfx:cancel"),
+  sfxAiGet: () => ipcRenderer.invoke("sfx:ai-get"),
+  sfxAiCliStatus: () => ipcRenderer.invoke("sfx:ai-cli-status"),
+  sfxAiModels: () => ipcRenderer.invoke("sfx:ai-models"),
+  sfxWriteTags: (rels) => ipcRenderer.invoke("sfx:write-tags", { rels }),
+  sfxLicenseScan: () => ipcRenderer.invoke("sfx:license-scan"),
+  sfxAiSet: (payload) => ipcRenderer.invoke("sfx:ai-set", payload),
+  sfxAiTest: () => ipcRenderer.invoke("sfx:ai-test"),
+  sfxPreview: (rel) => ipcRenderer.invoke("sfx:preview", rel),
+  sfxExportCsv: () => ipcRenderer.invoke("sfx:export-csv"),
+  sfxStartDrag: (filepath) => ipcRenderer.send("sfx:drag-start", filepath),
+  onSfxProgress: (callback) => {
+    const listener = (_event, data) => callback(data);
+    ipcRenderer.on("sfx:progress", listener);
+    return () => ipcRenderer.removeListener("sfx:progress", listener);
+  },
+  onSfxRows: (callback) => {
+    const listener = (_event, data) => callback(data);
+    ipcRenderer.on("sfx:rows", listener);
+    return () => ipcRenderer.removeListener("sfx:rows", listener);
+  },
+
+  writeClipboard: (text) => ipcRenderer.invoke("clipboard:write", text),
   readClipboard: () => ipcRenderer.invoke("clipboard:read"),
 
   // UI prefs

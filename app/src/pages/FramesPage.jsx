@@ -254,6 +254,15 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
         return nr ? fitRectToRatio(r, nr) : r;
       });
 
+      // Chromium's <video> intermittently paints rotation-tagged clips (phone
+      // footage) upside down while scrubbing, so those use ffmpeg stills, which
+      // always apply the tag.
+      if (info.rotated) {
+        switchToServerMode();
+        onStatus(`Opened ${info.name}`);
+        return;
+      }
+
       // If Chromium can't decode this container/codec, fall back to stills.
       probeTimer.current = setTimeout(() => {
         if (!videoRef.current || videoRef.current.readyState < 2) switchToServerMode();
@@ -617,7 +626,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
       >
       {/* ---------- Viewer column ---------- */}
       <div className="flex min-h-0 min-w-0 flex-col gap-3.5">
-        <Card className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden py-0">
+        <Card className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden py-0" data-tour="fg-monitor">
           <CardHeader className="flex min-h-9.5 items-center gap-2 border-b bg-panel-head px-3.5 py-2 [.border-b]:pb-2">
             <CardTitle className="text-[11px] font-bold uppercase tracking-[0.07em] text-muted-foreground">
               Monitor
@@ -726,7 +735,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
           </div>
         </Card>
 
-        <Card className="flex flex-none flex-col gap-0 overflow-hidden py-0">
+        <Card className="flex flex-none flex-col gap-0 overflow-hidden py-0" data-tour="fg-timeline">
           <CardHeader className="flex min-h-9.5 items-center gap-2 border-b bg-panel-head px-3.5 py-2 [.border-b]:pb-2">
             <CardTitle className="text-[11px] font-bold uppercase tracking-[0.07em] text-muted-foreground">
               Timeline
@@ -754,7 +763,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
 
       {/* ---------- Inspector ---------- */}
       <aside className="flex min-h-0 flex-col gap-3.5 overflow-y-auto">
-        <Card className="gap-0 py-0">
+        <Card className="gap-0 py-0" data-tour="fg-source">
           <CardHeader className="flex min-h-9.5 items-center gap-2 border-b bg-panel-head px-3.5 py-2 [.border-b]:pb-2">
             <CardTitle className="text-[11px] font-bold uppercase tracking-[0.07em] text-muted-foreground">
               Source
@@ -801,7 +810,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
           </CardContent>
         </Card>
 
-        <Card className="gap-0 py-0">
+        <Card className="gap-0 py-0" data-tour="fg-framing">
           <CardHeader className="flex min-h-9.5 items-center border-b bg-panel-head px-3.5 py-2 [.border-b]:pb-2">
             <CardTitle className="text-[11px] font-bold uppercase tracking-[0.07em] text-muted-foreground">
               Framing
@@ -841,7 +850,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
           </CardContent>
         </Card>
 
-        <Card className="gap-0 py-0">
+        <Card className="gap-0 py-0" data-tour="fg-output">
           <CardHeader className="flex min-h-9.5 items-center border-b bg-panel-head px-3.5 py-2 [.border-b]:pb-2">
             <CardTitle className="text-[11px] font-bold uppercase tracking-[0.07em] text-muted-foreground">
               Output
@@ -894,7 +903,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
           </CardContent>
         </Card>
 
-        <Card className="flex min-h-30 flex-1 flex-col gap-0 overflow-hidden py-0">
+        <Card className="flex min-h-30 flex-1 flex-col gap-0 overflow-hidden py-0" data-tour="fg-captures">
           {/* The whole header is the way into the full-size gallery. */}
           <CardHeader className="min-h-9.5 border-b bg-panel-head p-0 [.border-b]:pb-0">
             <button

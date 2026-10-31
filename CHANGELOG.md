@@ -8,6 +8,74 @@ version is `0`, the API and UI may still change between minor releases.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-10-31
+
+### Added
+
+- **Sound Library** — a new screen (⌘3) for finding sound effects fast. Point it
+  at any folder, such as one on your Desktop, and it scans sub-folders, measures
+  every file with ffmpeg (length, loudness, attack, brightness, waveform) and
+  sorts it offline using the official Universal Category System (UCS v8.2.1) —
+  the same 82 categories, 750+ subcategories and CatIDs (like `DOORCreak`) that
+  Soundly, Soundminer and Pro Sound Effects use. Risers, stingers, braams,
+  glitches and whooshes are all real UCS subcategories. Search by what you need
+  ("door slam", "tension build", "transition"), filter by category, length, mood,
+  license, favourites or "needs review", audition with a waveform player
+  (↑ ↓ Space F L), and drag a sound straight into Premiere, Resolve or Final Cut.
+  Edit any category, tag, mood or "good for" scene by hand — your edits are never
+  overwritten by a later sort — and export the whole library as CSV. Sorting
+  never moves or renames your files.
+- **AI sorting for the Sound Library.** Let an AI pick the UCS category and
+  subcategory, tags, mood and "good for" scenes for each sound. Connect Claude,
+  Groq, Hugging Face or any OpenAI-compatible model (OpenAI, OpenRouter, or a
+  local Ollama / LM Studio server) with an API key, **or skip the key entirely**
+  and reuse the plan you already pay for: "Claude app login" drives your signed-in
+  Claude Code, and "ChatGPT login" drives your signed-in Codex CLI. Runs then
+  count toward that plan's usage limits. API keys are encrypted with your system
+  keychain, and only file names, folder names and audio measurements are sent —
+  never the audio. You see the size of a run before it starts and can cancel it
+  at any time.
+- **License flags for sounds.** Every sound shows whether it looks safe to use:
+  Cleared (CC0, public domain, royalty-free), Credit required (CC BY and
+  similar), Restricted (non-commercial, no-derivatives, editorial or personal use
+  only), Check license, or Unknown. A license can't be worked out from the audio,
+  so this reads only evidence that exists in your files: copyright and license
+  tags embedded in the file, a note beside the sound (`door.txt`), `LICENSE` /
+  `README` / credits files in its folder or any folder above it (a license PDF is
+  listed for you to open), and patterns in file and folder names. Each flag shows
+  the exact line it came from. Mark a sound yourself (your choice is never
+  overwritten), copy a credit line, and find the flags in the CSV export. Sounds
+  with no evidence stay Unknown — treat that as not free to use.
+- **Write tags into files.** Your sorting normally lives only in the app's index.
+  The new Tags button embeds it in the audio files themselves — Genre (category /
+  subcategory), Comment (UCS CatID, tags, scenes, description) and Keywords, plus
+  the BWF Description in WAV files that Premiere and Resolve read — for WAV, MP3,
+  FLAC, M4A, AIFF, OGG and Opus. It asks first because it rewrites files in
+  place: the audio isn't re-encoded, each file is checked before it replaces the
+  original, a comment you wrote is kept, and running it again replaces the old
+  tags instead of adding more.
+- **Light / dark mode switch in the title bar.** A System · Dark · Light selector
+  replaces the single cycling button, so the current mode is visible and one
+  click away. ⌘⇧L still cycles through them.
+- **Guided tours.** A new Help button in the title bar (and Help menu entries)
+  opens tours for the whole app, Download & Convert, the Frame Grabber and the
+  Sound Library. Each page also offers its tour once, the first time you open it.
+
+### Fixed
+
+- AI sorting with OpenAI-compatible servers failed on newer models that refuse
+  `max_tokens` or a custom temperature; the app now retries with the parameters
+  the server accepts.
+- Frame Grabber reported portrait phone clips as landscape (e.g. 3840×2160
+  instead of 2160×3840), so crop sizes were computed against the wrong
+  dimensions. Such files store landscape pixels plus a rotation tag; the
+  reported size now accounts for it.
+- Frame Grabber's preview showed portrait phone clips upside down while
+  scrubbing, until the window was moved to another screen. Chromium's video
+  player applies the rotation tag unreliably on hardware-decoded HEVC, so
+  rotated clips now preview through ffmpeg stills, which always honour it.
+  Playback is unavailable for those clips; scrubbing, stepping and capture work.
+
 ## [0.1.1] - 2026-08-16
 
 ### Fixed

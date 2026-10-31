@@ -1,6 +1,6 @@
 {
   "name": "creator-toolkit",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Creator Toolkit \u2014 local video downloader, converter, and frame grabber backed by yt-dlp and ffmpeg",
   "main": "main.js",
   "private": true,

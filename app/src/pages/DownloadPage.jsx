@@ -101,7 +101,7 @@ export default function DownloadPage({ onStatus = () => {}, registerMenu = () =>
           <CardTitle>New Job</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="space-y-1.5">
+          <div className="space-y-1.5" data-tour="dl-url">
             <Label htmlFor="download-url">Video or post URL</Label>
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -138,7 +138,7 @@ export default function DownloadPage({ onStatus = () => {}, registerMenu = () =>
             </div>
           </div>
           <Separator />
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3" data-tour="dl-convert">
             <span className="text-sm text-muted-foreground">Already have a file on disk?</span>
             <Button type="button" variant="outline" onClick={handleConvertFile}>
               Convert an existing file…
@@ -147,7 +147,7 @@ export default function DownloadPage({ onStatus = () => {}, registerMenu = () =>
         </CardContent>
       </Card>
 
-      <Card className="min-h-0 flex-1">
+      <Card className="min-h-0 flex-1" data-tour="dl-queue">
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>Queue</CardTitle>

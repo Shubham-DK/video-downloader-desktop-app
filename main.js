@@ -1,8 +1,11 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, clipboard } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, clipboard, nativeImage } = require("electron");
+const fs = require("fs");
 const path = require("path");
 const { pathToFileURL } = require("url");
 const backend = require("./lib/backend");
 const frames = require("./lib/frames");
+const sfx = require("./lib/sfx");
+const sfxAi = require("./lib/ai");
 
 app.setName("Creator Toolkit");
 
@@ -41,6 +44,10 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
+
+// The Sound Library index is saved on a short debounce; flush it on the way
+// out so the last few edits aren't lost.
+app.on("before-quit", () => sfx.flush());
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
@@ -81,6 +88,10 @@ function buildAppMenu() {
       {
         label: "Convert a File…",
         click: () => sendMenuAction("convert-file"),
+      },
+      {
+        label: "Choose SFX Folder…",
+        click: () => sendMenuAction("sfx-choose-folder"),
       },
       { type: "separator" },
       {
@@ -160,6 +171,11 @@ function buildAppMenu() {
         accelerator: "CmdOrCtrl+2",
         click: () => sendMenuAction("page-frames"),
       },
+      {
+        label: "Sound Library",
+        accelerator: "CmdOrCtrl+3",
+        click: () => sendMenuAction("page-sfx"),
+      },
       { type: "separator" },
       {
         label: "Toggle Theme",
@@ -188,6 +204,23 @@ function buildAppMenu() {
     label: "Help",
     submenu: [
       {
+        label: "Take the App Tour",
+        click: () => sendMenuAction("tour-overview"),
+      },
+      {
+        label: "Download & Convert Tour",
+        click: () => sendMenuAction("tour-download"),
+      },
+      {
+        label: "Frame Grabber Tour",
+        click: () => sendMenuAction("tour-frames"),
+      },
+      {
+        label: "Sound Library Tour",
+        click: () => sendMenuAction("tour-sfx"),
+      },
+      { type: "separator" },
+      {
         label: "What's New",
         click: () => sendMenuAction("whats-new"),
       },
@@ -199,7 +232,7 @@ function buildAppMenu() {
             type: "info",
             title: "Creator Toolkit",
             message: "Creator Toolkit",
-            detail: "A local desktop tool for downloading, converting, and grabbing frames from video. No account or network service required.",
+            detail: "A local desktop tool for downloading, converting, grabbing frames from video, and organising sound effects. No account is required; the optional AI sorting in the Sound Library only contacts the provider you configure.",
           });
         },
       },
@@ -348,6 +381,11 @@ ipcMain.handle("frames:capture", async (_event, { path: filepath, time, format, 
 
 // Read through the main process: navigator.clipboard needs a secure context
 // and a permission prompt, neither of which applies to a file:// renderer.
+ipcMain.handle("clipboard:write", (_event, text) => {
+  clipboard.writeText(String(text || ""));
+  return true;
+});
+
 ipcMain.handle("clipboard:read", () => clipboard.readText());
 
 ipcMain.handle("frames:list-captures", (_event, videoPath) => {
@@ -407,4 +445,155 @@ ipcMain.handle("ui:set-prefs", (_e, patch) => {
   const next = { ...cur, ...patch };
   backend.setFramePrefs({ ui: next });
   return next;
+});
+
+// ---------- Sound Library ----------
+
+function sendToRenderer(channel, payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
+}
+
+const sfxEvents = {
+  onProgress: (p) => sendToRenderer("sfx:progress", p),
+  onRows: (rows) => sendToRenderer("sfx:rows", rows),
+};
+
+ipcMain.handle("sfx:state", () => ({
+  root: sfx.getRoot(),
+  rows: sfx.getRoot() ? sfx.allRows() : [],
+  ai: sfxAi.getConfig(),
+}));
+
+ipcMain.handle("sfx:pick-folder", async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: "Choose your sound effects folder",
+    defaultPath: app.getPath("desktop"),
+    properties: ["openDirectory"],
+  });
+  if (result.canceled || !result.filePaths[0]) return { cancelled: true };
+  sfx.setRoot(result.filePaths[0]);
+  return { root: result.filePaths[0] };
+});
+
+ipcMain.handle("sfx:set-root", (_event, folder) => {
+  try {
+    if (!fs.statSync(folder).isDirectory()) return { error: "Drop a folder, not a file." };
+  } catch (e) {
+    return { error: "That folder isn't available." };
+  }
+  sfx.setRoot(folder);
+  return { root: folder };
+});
+
+ipcMain.handle("sfx:scan", async () => {
+  try {
+    return await sfx.scan(sfxEvents);
+  } catch (e) {
+    return { error: e.message || String(e), rows: sfx.allRows() };
+  }
+});
+
+ipcMain.handle("sfx:update", (_event, { rel, patch }) => sfx.updateEntry(rel, patch || {}));
+
+ipcMain.handle("sfx:estimate", (_event, opts) => sfx.estimateRun(opts || {}));
+
+ipcMain.handle("sfx:classify", async (_event, opts) => {
+  try {
+    return await sfx.classifyRun(opts || {}, sfxEvents);
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("sfx:cancel", () => {
+  sfx.cancelClassify();
+  return { ok: true };
+});
+
+ipcMain.handle("sfx:ai-get", () => sfxAi.getConfig());
+ipcMain.handle("sfx:ai-cli-status", () => sfxAi.cliStatus());
+ipcMain.handle("sfx:ai-models", async () => {
+  try {
+    return { models: await sfxAi.listModels() };
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("sfx:write-tags", async (_event, opts) => {
+  try {
+    return await sfx.writeTags({ rels: (opts && opts.rels) || [] }, sfxEvents);
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+ipcMain.handle("sfx:license-scan", async () => {
+  try {
+    return await sfx.licenseScan({ ...sfxEvents, force: true });
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("sfx:ai-set", (_event, payload) => {
+  try {
+    return { config: sfxAi.setConfig(payload || {}) };
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("sfx:ai-test", async () => {
+  try {
+    return await sfxAi.test();
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("sfx:preview", async (_event, rel) => {
+  try {
+    return { url: await sfx.previewFor(rel) };
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("sfx:export-csv", async () => {
+  const result = await dialog.showSaveDialog(mainWindow, {
+    title: "Export sound library",
+    defaultPath: path.join(app.getPath("desktop"), "sfx-library.csv"),
+    filters: [{ name: "CSV", extensions: ["csv"] }],
+  });
+  if (result.canceled || !result.filePath) return { cancelled: true };
+  try {
+    fs.writeFileSync(result.filePath, sfx.toCsv());
+    return { path: result.filePath };
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+// Dragging a row into Premiere/Resolve/Final Cut: the renderer cancels the DOM
+// drag and asks the main process to start a native file drag instead.
+let dragIconCache = null;
+function dragIcon() {
+  if (!dragIconCache) {
+    const size = 28;
+    const buf = Buffer.alloc(size * size * 4);
+    for (let i = 0; i < size * size; i += 1) {
+      buf[i * 4] = 0xf0; // B
+      buf[i * 4 + 1] = 0x9a; // G
+      buf[i * 4 + 2] = 0x38; // R
+      buf[i * 4 + 3] = 0xd0; // A
+    }
+    dragIconCache = nativeImage.createFromBitmap(buf, { width: size, height: size });
+  }
+  return dragIconCache;
+}
+
+ipcMain.on("sfx:drag-start", (event, filepath) => {
+  const root = sfx.getRoot();
+  if (!root || typeof filepath !== "string" || !filepath.startsWith(root + path.sep)) return;
+  event.sender.startDrag({ file: filepath, icon: dragIcon() });
 });
