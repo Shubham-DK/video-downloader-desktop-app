@@ -146,7 +146,7 @@ export const TOURS = {
         target: "fg-captures",
         placement: "left",
         title: "Your captures",
-        body: "Every capture lands here. Click the header to open a full-size gallery where you can review frames and send the bad ones to the Trash.",
+        body: "Every capture lands here. Click the header to open a full-size gallery where you can review frames and send the bad ones to the Trash. The pencil on any capture opens the photo editor — exposure, contrast, highlights, shadows and colour, with a live histogram, waveform and clipping warnings. Tick “Open the photo editor after each capture” to land there automatically.",
       },
     ],
   },

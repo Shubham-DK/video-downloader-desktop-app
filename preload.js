@@ -32,6 +32,9 @@ contextBridge.exposeInMainWorld("api", {
   buildFilmstrip: (payload) => ipcRenderer.invoke("frames:filmstrip", payload),
   frameSnapshot: (payload) => ipcRenderer.invoke("frames:snapshot", payload),
   captureFrame: (payload) => ipcRenderer.invoke("frames:capture", payload),
+  readPhoto: (filepath) => ipcRenderer.invoke("photo:read", filepath),
+  savePhoto: (payload) => ipcRenderer.invoke("photo:save", payload),
+  writeClipboardImage: (bytes) => ipcRenderer.invoke("clipboard:write-image", bytes),
   getFramePrefs: () => ipcRenderer.invoke("frames:get-prefs"),
   setFramePrefs: (patch) => ipcRenderer.invoke("frames:set-prefs", patch),
   onFilmstripThumb: (callback) => {

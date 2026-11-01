@@ -8,6 +8,12 @@ version is `0`, the API and UI may still change between minor releases.
 
 ## [Unreleased]
 
+### Added
+
+- **Photo editor for captured frames.** Click the pencil on any capture (in the Captures list or the full-size viewer), or tick "Open the photo editor after each capture" to go straight there. Adjust exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, vibrance, saturation and sharpening, or start from Auto or a preset (Punchy, Soft, Moody, Warm, B&W). Double-click a slider to reset it.
+- **Scopes to judge the picture by, not just your eyes.** A live RGB or luma histogram (with a dotted outline of the original), a waveform, an RGB parade, a tone-curve graph showing exactly what your sliders do, and readouts for how much of the frame is crushed or blown out. "Clipping" paints those pixels blue and red on the picture.
+- Hold "Original" (or the `\` key) to compare against the untouched frame. Edits save as a new `_edit` file beside the capture at full resolution, so the original is never changed, and can also be copied to the clipboard.
+
 ## [0.2.0] - 2026-10-31
 
 ### Added

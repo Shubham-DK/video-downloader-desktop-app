@@ -5,6 +5,7 @@ import {
   FolderOpen,
   Images,
   Pause,
+  Pencil,
   Play,
   StepBack,
   StepForward,
@@ -22,6 +23,7 @@ import CropOverlay from "@/components/CropOverlay.jsx";
 import Filmstrip from "@/components/Filmstrip.jsx";
 import CaptureGallery from "@/components/CaptureGallery.jsx";
 import Lightbox from "@/components/Lightbox.jsx";
+import PhotoEditor from "@/components/PhotoEditor.jsx";
 import { clamp, cn, formatTime, shortPath } from "@/lib/utils";
 import {
   CROP_OPTIONS,
@@ -47,6 +49,8 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
   const [cropMode, setCropMode] = useState("off");
   const [cropRect, setCropRect] = useState(FULL_RECT);
   const [format, setFormat] = useState("png");
+  const [editAfter, setEditAfter] = useState(false);
+  const [editing, setEditing] = useState(null); // the capture open in the photo editor
   const [saved, setSaved] = useState([]);
   const [error, setError] = useState(null);
   const [capturing, setCapturing] = useState(false);
@@ -356,6 +360,8 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
   // ---------- capture ----------
 
   const capturingRef = useRef(false);
+  const editAfterRef = useRef(false);
+  editAfterRef.current = editAfter;
   const capture = useCallback(async () => {
     const current = fileRef.current;
     if (!current || capturingRef.current) return;
@@ -376,8 +382,10 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
     setCapturing(false);
     if (!res || res.error) return fail(res?.error || "Could not save that frame.");
 
-    setSaved((rows) => [{ ...res, time: at, cropped: cropRef.current.mode !== "off" }, ...rows]);
+    const row = { ...res, time: at, cropped: cropRef.current.mode !== "off" };
+    setSaved((rows) => [row, ...rows]);
     onStatus(`Saved ${res.filename}`);
+    if (editAfterRef.current) setEditing(row);
   }, [format, fail, onStatus]);
 
   // Moves the file to the Trash (recoverable) and drops it from both the
@@ -440,6 +448,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
           setCropRect(r);
         }
         if (prefs.format === "png" || prefs.format === "jpg") setFormat(prefs.format);
+        if (prefs.editAfter === true) setEditAfter(true);
       })
       .catch(() => {});
   }, []);
@@ -472,7 +481,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
 
   useEffect(() => {
     // The gallery and lightbox own the arrow keys while they're up.
-    if (!active || view !== "workspace") return undefined;
+    if (!active || view !== "workspace" || editing) return undefined;
     const onKey = (e) => {
       if (!fileRef.current) return;
       const tag = (e.target.tagName || "").toLowerCase();
@@ -505,7 +514,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [active, view, stepFrames, pause, seekTo, togglePlay, capture]);
+  }, [active, view, editing, stepFrames, pause, seekTo, togglePlay, capture]);
 
   useEffect(() => {
     return window.api.onCaptureThumb(({ reqId, index, thumb }) => {
@@ -593,8 +602,25 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
         onClose={() => setLightboxIndex(null)}
         onReveal={(row) => window.api.reveal(row.filepath)}
         onDelete={deleteCapture}
+        onEdit={(row) => {
+          setLightboxIndex(null);
+          setEditing(row);
+        }}
       />
     ) : null;
+
+  const editor = editing ? (
+    <PhotoEditor
+      key={editing.filepath}
+      capture={editing}
+      onClose={() => setEditing(null)}
+      onSaved={(row) => {
+        setSaved((rows) => [row, ...rows.filter((r) => r.filepath !== row.filepath)]);
+        setGallery((rows) => (rows.length ? [row, ...rows.filter((r) => r.filepath !== row.filepath)] : rows));
+        onStatus(`Saved ${row.filename}`);
+      }}
+    />
+  ) : null;
 
   return (
     <>
@@ -617,6 +643,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
         </div>
       )}
       {lightbox}
+      {editor}
 
       <div
         className={cn(
@@ -882,6 +909,18 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
               <span>{capturing ? "Saving…" : "Capture frame"}</span>
               <Kbd className="ml-auto border-transparent bg-black/20 text-inherit">C</Kbd>
             </Button>
+            <label className="flex cursor-pointer items-center gap-2 text-[11.5px] text-muted-foreground">
+              <input
+                type="checkbox"
+                className="size-3.5 accent-primary"
+                checked={editAfter}
+                onChange={(e) => {
+                  setEditAfter(e.target.checked);
+                  savePrefs({ editAfter: e.target.checked });
+                }}
+              />
+              Open the photo editor after each capture
+            </label>
             {/* One line, always: the full path wrapped to four lines and
                 pushed the Captures panel into a scroll. */}
             {file ? (
@@ -957,6 +996,20 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
                 </div>
                 {/* Icon-only to keep the row compact; tooltips carry the meaning. */}
                 <div className="flex shrink-0 items-center gap-1">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="size-7"
+                        aria-label="Edit photo"
+                        onClick={() => setEditing(row)}
+                      >
+                        <Pencil />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="left">Edit photo</TooltipContent>
+                  </Tooltip>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button

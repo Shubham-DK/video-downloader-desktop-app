@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Pencil, Trash2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export default function Lightbox({ captures, thumbs, index, onIndexChange, onClose, onReveal, onDelete }) {
+export default function Lightbox({ captures, thumbs, index, onIndexChange, onClose, onReveal, onDelete, onEdit }) {
   const [dims, setDims] = useState(null);
   const activeThumbRef = useRef(null);
 
@@ -80,6 +80,18 @@ export default function Lightbox({ captures, thumbs, index, onIndexChange, onClo
         )}
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          {onEdit && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Edit photo"
+              title="Edit photo"
+              className="text-white hover:bg-white/10 hover:text-white"
+              onClick={() => onEdit(capture)}
+            >
+              <Pencil />
+            </Button>
+          )}
           {onReveal && (
             <Button
               variant="ghost"

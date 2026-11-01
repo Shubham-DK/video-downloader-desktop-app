@@ -379,6 +379,35 @@ ipcMain.handle("frames:capture", async (_event, { path: filepath, time, format, 
   }
 });
 
+// ---------- Capture editor ----------
+
+// The editor needs the pixels in the renderer, but a file:// image taints a
+// canvas and blocks getImageData, so the bytes travel over IPC instead.
+ipcMain.handle("photo:read", (_event, filepath) => {
+  try {
+    if (!/\.(png|jpe?g)$/i.test(String(filepath))) return { error: "Only PNG and JPEG captures can be edited." };
+    const buf = fs.readFileSync(filepath);
+    return { bytes: buf, mime: /\.png$/i.test(filepath) ? "image/png" : "image/jpeg" };
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("photo:save", (_event, { source, bytes, format }) => {
+  try {
+    return frames.saveEdited(source, Buffer.from(bytes), format);
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("clipboard:write-image", (_event, bytes) => {
+  const img = nativeImage.createFromBuffer(Buffer.from(bytes));
+  if (img.isEmpty()) return { error: "Could not read that image." };
+  clipboard.writeImage(img);
+  return { ok: true };
+});
+
 // Read through the main process: navigator.clipboard needs a secure context
 // and a permission prompt, neither of which applies to a file:// renderer.
 ipcMain.handle("clipboard:write", (_event, text) => {
