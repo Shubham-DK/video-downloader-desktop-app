@@ -24,6 +24,10 @@ export const DEFAULTS = {
   sharpen: 0, // 0..100
 };
 
+// Video-levels (broadcast) limits in 8-bit: 16 is black, 235 is white.
+export const LEGAL_LOW = 16;
+export const LEGAL_HIGH = 235;
+
 export const isNeutral = (p) => Object.keys(DEFAULTS).every((k) => !p[k]);
 
 const smooth = (a, b, x) => {
@@ -194,6 +198,8 @@ export function analyze(data) {
   let sum = 0;
   let lo = 0;
   let hi = 0;
+  let below = 0;
+  let above = 0;
   const n = data.length / 4;
   for (let i = 0; i < data.length; i += 4) {
     const R = data[i];
@@ -205,6 +211,8 @@ export function analyze(data) {
     const l = (0.2126 * R + 0.7152 * G + 0.0722 * B + 0.5) | 0;
     luma[l] += 1;
     sum += l;
+    if (l < LEGAL_LOW) below += 1;
+    else if (l > LEGAL_HIGH) above += 1;
     if (R <= 2 && G <= 2 && B <= 2) lo += 1;
     if (R >= 253 || G >= 253 || B >= 253) hi += 1;
   }
@@ -225,6 +233,8 @@ export function analyze(data) {
     mean: sum / Math.max(1, n) / 255,
     clipLow: lo / Math.max(1, n),
     clipHigh: hi / Math.max(1, n),
+    belowLegal: below / Math.max(1, n),
+    aboveLegal: above / Math.max(1, n),
     p01: percentile(0.01),
     p50: percentile(0.5),
     p99: percentile(0.99),
@@ -264,12 +274,24 @@ export function waveform(data, width, height, mode, cols = 240, rows = 128) {
 }
 
 // Paints clipped pixels over `data`: crushed blacks blue, blown highlights red.
-export function paintClipping(data) {
+// With `legal`, flags luma outside the broadcast-safe 16-235 range instead.
+export function paintClipping(data, legal = false) {
   for (let i = 0; i < data.length; i += 4) {
     const r = data[i];
     const g = data[i + 1];
     const b = data[i + 2];
-    if (r >= 253 || g >= 253 || b >= 253) {
+    if (legal) {
+      const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      if (l > LEGAL_HIGH) {
+        data[i] = 255;
+        data[i + 1] = 40;
+        data[i + 2] = 40;
+      } else if (l < LEGAL_LOW) {
+        data[i] = 30;
+        data[i + 1] = 110;
+        data[i + 2] = 255;
+      }
+    } else if (r >= 253 || g >= 253 || b >= 253) {
       data[i] = 255;
       data[i + 1] = 40;
       data[i + 2] = 40;

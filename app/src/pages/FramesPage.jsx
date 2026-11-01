@@ -50,6 +50,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
   const [cropRect, setCropRect] = useState(FULL_RECT);
   const [format, setFormat] = useState("png");
   const [editAfter, setEditAfter] = useState(false);
+  const [hdrMode, setHdrMode] = useState("sdr"); // how HLG / PQ footage is saved
   const [editing, setEditing] = useState(null); // the capture open in the photo editor
   const [saved, setSaved] = useState([]);
   const [error, setError] = useState(null);
@@ -361,6 +362,8 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
 
   const capturingRef = useRef(false);
   const editAfterRef = useRef(false);
+  const hdrRef = useRef("sdr");
+  hdrRef.current = hdrMode;
   editAfterRef.current = editAfter;
   const capture = useCallback(async () => {
     const current = fileRef.current;
@@ -375,6 +378,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
       path: current.path,
       time: at,
       format,
+      hdr: hdrRef.current,
       crop: cropRef.current.mode !== "off" ? cropRef.current.rect : null,
     });
 
@@ -449,6 +453,7 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
         }
         if (prefs.format === "png" || prefs.format === "jpg") setFormat(prefs.format);
         if (prefs.editAfter === true) setEditAfter(true);
+        if (prefs.hdr === "keep") setHdrMode("keep");
       })
       .catch(() => {});
   }, []);
@@ -904,6 +909,28 @@ export default function FramesPage({ onStatus = () => {}, registerMenu = () => {
                 </SelectContent>
               </Select>
             </div>
+            {file?.hdr && (
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
+                  {file.transfer === "smpte2084" ? "HDR (PQ)" : "HDR (HLG)"} footage
+                </Label>
+                <Select
+                  value={hdrMode}
+                  onValueChange={(v) => {
+                    setHdrMode(v);
+                    savePrefs({ hdr: v });
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sdr">Convert to SDR (sRGB / Rec.709)</SelectItem>
+                    <SelectItem value="keep">Keep as shot (HDR values)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <Button className="w-full" disabled={!ready || capturing} onClick={capture}>
               <Camera />
               <span>{capturing ? "Saving…" : "Capture frame"}</span>

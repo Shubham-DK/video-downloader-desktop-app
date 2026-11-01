@@ -371,9 +371,9 @@ ipcMain.handle("frames:snapshot", async (_event, { path: filepath, time }) => {
   }
 });
 
-ipcMain.handle("frames:capture", async (_event, { path: filepath, time, format, crop }) => {
+ipcMain.handle("frames:capture", async (_event, { path: filepath, time, format, crop, hdr }) => {
   try {
-    return await frames.captureFrame(filepath, time, format, crop);
+    return await frames.captureFrame(filepath, time, format, crop, hdr);
   } catch (e) {
     return { error: e.message || String(e) };
   }

@@ -12,7 +12,13 @@ version is `0`, the API and UI may still change between minor releases.
 
 - **Photo editor for captured frames.** Click the pencil on any capture (in the Captures list or the full-size viewer), or tick "Open the photo editor after each capture" to go straight there. Adjust exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, vibrance, saturation and sharpening, or start from Auto or a preset (Punchy, Soft, Moody, Warm, B&W). Double-click a slider to reset it.
 - **Scopes to judge the picture by, not just your eyes.** A live RGB or luma histogram (with a dotted outline of the original), a waveform, an RGB parade, a tone-curve graph showing exactly what your sliders do, and readouts for how much of the frame is crushed or blown out. "Clipping" paints those pixels blue and red on the picture.
+- **Scale numbers on every scope.** The histogram and waveform now show levels as 0–100% or 0–255 (click to switch), hovering a scope or the picture reads out the exact value (R, G, B and luma under the pointer), and a "Legal 16–235" switch marks the broadcast-safe limits and counts how much of the frame falls outside them. With it on, "Clipping" flags luma outside 16–235 instead of only full black and white.
+- **HDR footage option in Frame Grabber.** When the open video is HLG or PQ, the Output box offers "Convert to SDR (sRGB / Rec.709)" (the default) or "Keep as shot".
 - Hold "Original" (or the `\` key) to compare against the untouched frame. Edits save as a new `_edit` file beside the capture at full resolution, so the original is never changed, and can also be copied to the clipboard.
+
+### Fixed
+
+- **Frames captured from iPhone / HDR clips came out blown out.** Those clips are HLG in the wide BT.2020 colour space, and the capture kept those raw values, which every ordinary viewer and editor reads as sRGB, so highlights clipped and colours were off. Frames are now converted to sRGB / Rec.709 when saved, matching what the monitor shows (the PNG is now an ordinary 8-bit sRGB image). Choose "Keep as shot" to get the old behaviour.
 
 ## [0.2.0] - 2026-10-31
 
