@@ -73,6 +73,16 @@ contextBridge.exposeInMainWorld("api", {
     return () => ipcRenderer.removeListener("sfx:rows", listener);
   },
 
+  // Image compressor
+  imagesBrowse: () => ipcRenderer.invoke("images:browse"),
+  imagesExpand: (paths) => ipcRenderer.invoke("images:expand", paths),
+  imagesRead: (filepath) => ipcRenderer.invoke("images:read", filepath),
+  imagesEncodePng: (payload) => ipcRenderer.invoke("images:encode-png", payload),
+  imagesSave: (payload) => ipcRenderer.invoke("images:save", payload),
+  imagesPickFolder: () => ipcRenderer.invoke("images:pick-folder"),
+  imagesGetPrefs: () => ipcRenderer.invoke("images:get-prefs"),
+  imagesSetPrefs: (patch) => ipcRenderer.invoke("images:set-prefs", patch),
+
   writeClipboard: (text) => ipcRenderer.invoke("clipboard:write", text),
   readClipboard: () => ipcRenderer.invoke("clipboard:read"),
 

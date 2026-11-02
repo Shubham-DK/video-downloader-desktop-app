@@ -13,13 +13,13 @@ export const TOURS = {
     steps: [
       {
         title: "Welcome to Creator Toolkit",
-        body: "Three tools for the fiddly parts of making videos: get media, grab perfect frames, and find the right sound. Everything runs on your Mac — no account, no uploads.",
+        body: "Four tools for the fiddly parts of making videos: get media, grab perfect frames, find the right sound, and shrink images. Everything runs on your Mac — no account, no uploads.",
       },
       {
         target: "rail",
         placement: "right",
         title: "Your tools",
-        body: "Switch tools from the sidebar, or press ⌘1, ⌘2 and ⌘3. Each tool keeps its state while you're away — an open video stays open and a download keeps running.",
+        body: "Switch tools from the sidebar, or press ⌘1 to ⌘4. Each tool keeps its state while you're away — an open video stays open and a download keeps running.",
       },
       {
         target: "nav-download",
@@ -38,6 +38,12 @@ export const TOURS = {
         placement: "right",
         title: "Sound Library",
         body: "Point it at your sound-effects folder. It measures and sorts every file into industry-standard categories so you can find a sound by what the scene needs.",
+      },
+      {
+        target: "nav-images",
+        placement: "right",
+        title: "Image Compressor",
+        body: "Shrink photos and graphics for upload — by quality or to a target file size — and compare before and after side by side.",
       },
       {
         target: "collapse",
@@ -242,9 +248,52 @@ export const TOURS = {
       },
     ],
   },
+
+  images: {
+    id: "images",
+    title: "Image Compressor",
+    blurb: "Make images smaller without making them look worse.",
+    steps: [
+      {
+        page: "images",
+        target: "img-preview",
+        placement: "right",
+        title: "Drop in images",
+        body: "Drag photos or whole folders anywhere on this screen, or press ⌘⇧O. JPEG, PNG, WebP, HEIC (iPhone), AVIF, TIFF and BMP all work.",
+      },
+      {
+        page: "images",
+        target: "img-preview",
+        placement: "right",
+        title: "Before and after",
+        body: "Drag the divider to compare the original with the compressed version. Press Z or double-click to zoom to actual pixels — that's where compression shows first. The size you'd save is shown underneath, live.",
+      },
+      {
+        page: "images",
+        target: "img-settings",
+        placement: "left",
+        title: "Choose how small",
+        body: "Pick a quality, or give a target like 500 KB and the app finds the best quality that fits — handy for upload limits. Resize the longest side for big savings, and switch to WebP for the smallest files.",
+      },
+      {
+        page: "images",
+        target: "img-list",
+        placement: "top",
+        title: "Your batch",
+        body: "Every image uses the same settings. Click one to preview it, or use ↑ and ↓. After compressing, each row shows the new size; click it to find the file.",
+      },
+      {
+        page: "images",
+        target: "img-save",
+        placement: "left",
+        title: "Safe by design",
+        body: "New files go next to the originals with “-compressed” in the name, or into a folder you choose. Originals are never touched, and camera and GPS data are stripped from the copies.",
+      },
+    ],
+  },
 };
 
-export const TOUR_ORDER = ["overview", "download", "frames", "sfx"];
+export const TOUR_ORDER = ["overview", "download", "frames", "sfx", "images"];
 
 // The tour offered the first time each page is opened.
-export const PAGE_TOUR = { download: "download", frames: "frames", sfx: "sfx" };
+export const PAGE_TOUR = { download: "download", frames: "frames", sfx: "sfx", images: "images" };

@@ -4,11 +4,13 @@ Guidance for Claude Code sessions working in this repository.
 
 ## Project overview
 
-Creator Toolkit is a local, macOS-first Electron desktop app with two
-features: **Download & Convert** (paste a URL, download via `yt-dlp`, or
-convert a local file via `ffmpeg`) and **Frame Grabber** (scrub a local
+Creator Toolkit is a local, macOS-first Electron desktop app. Its features
+include **Download & Convert** (paste a URL, download via `yt-dlp`, or
+convert a local file via `ffmpeg`), **Frame Grabber** (scrub a local
 video's filmstrip and save any frame losslessly at native resolution, with
-an optional aspect-ratio crop overlay). There is no server. The renderer is a
+an optional aspect-ratio crop overlay), **Sound Library**, and **Image
+Compressor** (batch-shrink images by quality or target size, with a
+before/after compare). There is no server. The renderer is a
 React 19 + Vite single-page app styled with Tailwind CSS v4 and shadcn/ui —
 it is bundled, not hand-loaded classic scripts.
 
@@ -76,6 +78,7 @@ reachable from **Help → What's New**.
 | `main.js` | `BrowserWindow` creation, the native app menu, and every `ipcMain.handle` endpoint (dialogs, download/convert job start, frame-grabber probe/filmstrip/snapshot/capture, settings/UI-prefs). Loads `process.env.ELECTRON_RENDERER_URL` when set (dev), else `dist-renderer/index.html` (production). |
 | `preload.js` | The **entire** `window.api` contextBridge surface. Every renderer↔main call is a method on this object. |
 | `lib/backend.js` | Resolves the `yt-dlp`/`ffmpeg`/`ffprobe` binaries; runs download and convert jobs as child processes with streamed progress; reads/writes `settings.json` in Electron's userData dir (last folder, frame-grabber prefs, UI prefs). |
+| `lib/images.js` | Image Compressor main-process side: expands dropped files/folders, reads image bytes (HEIC/TIFF converted to PNG via macOS `sips`, cached in a temp dir cleared on quit), `encodePng` (ffmpeg max-compression PNG, optional 256-colour palette), `saveCompressed` (never overwrites — `-compressed` suffix or a chosen folder), prefs under the `imageCompressor` key of `settings.json`. |
 | `lib/frames.js` | Everything `ffprobe`/`ffmpeg`-driven for the Frame Grabber: `probeVideo`, `extractFilmstrip` (parallel thumbnail workers), `snapshot` (single-frame preview fallback), `captureFrame` (the lossless save, including `cropFilter`/`evenFit`/`evenFloor` even-dimension math). |
 | `vite.config.mjs` | Vite config: `root: "app"`, `base: "./"` (relative asset URLs — required because Electron loads the production build off disk, not from a server root), `@` alias → `app/src`, output to `dist-renderer/`. |
 | `app/index.html` | Vite entry point for the renderer. |
@@ -84,6 +87,8 @@ reachable from **Help → What's New**.
 | `app/src/index.css` | Tailwind v4 entry (`@import "tailwindcss"`) plus the operator-console theme tokens — standard shadcn CSS variables (`--background`, `--primary`, `--border`, …) in oklch on `:root`/`.dark`, plus app-specific `--panel-head`, `--inset`, `--crop`, `--ok`, `--stage`. No `tailwind.config.js` — v4 is configured in this file via `@theme inline`. |
 | `app/src/pages/DownloadPage.jsx` | Download & Convert page: URL info fetch, quality/format picking, job cards, progress. |
 | `app/src/pages/FramesPage.jsx` | Frame Grabber page: video preview, seek queue, filmstrip scrubbing, crop overlay, capture. |
+| `app/src/pages/ImagesPage.jsx` | Image Compressor page: file list, live before/after split compare with 100% zoom, settings, batch save. |
+| `app/src/lib/compress.js` | Renderer-side encoding: decode via `createImageBitmap` (applies EXIF orientation, drops metadata), resize, JPEG/WebP through `OffscreenCanvas.convertToBlob`, binary search for target size; PNG goes to `lib/images.js`. |
 | `app/src/components/` | `CropOverlay.jsx` (imperative overlay positioning), `Filmstrip.jsx` (thumbnail strip + `reqId` staleness guard), plus download/convert cards. |
 | `app/src/components/ui/` | shadcn/ui primitives (button, card, select, tooltip, progress, scroll-area, …) built on Radix UI. |
 | `app/src/lib/utils.js` | `cn()` (clsx + tailwind-merge) and `formatTime`/`clamp`/`folderOf`. |

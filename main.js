@@ -4,6 +4,7 @@ const path = require("path");
 const { pathToFileURL } = require("url");
 const backend = require("./lib/backend");
 const frames = require("./lib/frames");
+const images = require("./lib/images");
 const sfx = require("./lib/sfx");
 const sfxAi = require("./lib/ai");
 
@@ -49,6 +50,9 @@ app.whenReady().then(() => {
 // out so the last few edits aren't lost.
 app.on("before-quit", () => sfx.flush());
 
+// HEIC/TIFF files are converted to PNG in a temp folder for the compressor.
+app.on("will-quit", () => images.cleanup());
+
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
@@ -92,6 +96,11 @@ function buildAppMenu() {
       {
         label: "Choose SFX Folder…",
         click: () => sendMenuAction("sfx-choose-folder"),
+      },
+      {
+        label: "Compress Images…",
+        accelerator: "CmdOrCtrl+Shift+O",
+        click: () => sendMenuAction("images-add"),
       },
       { type: "separator" },
       {
@@ -176,6 +185,11 @@ function buildAppMenu() {
         accelerator: "CmdOrCtrl+3",
         click: () => sendMenuAction("page-sfx"),
       },
+      {
+        label: "Image Compressor",
+        accelerator: "CmdOrCtrl+4",
+        click: () => sendMenuAction("page-images"),
+      },
       { type: "separator" },
       {
         label: "Toggle Theme",
@@ -219,6 +233,10 @@ function buildAppMenu() {
         label: "Sound Library Tour",
         click: () => sendMenuAction("tour-sfx"),
       },
+      {
+        label: "Image Compressor Tour",
+        click: () => sendMenuAction("tour-images"),
+      },
       { type: "separator" },
       {
         label: "What's New",
@@ -232,7 +250,7 @@ function buildAppMenu() {
             type: "info",
             title: "Creator Toolkit",
             message: "Creator Toolkit",
-            detail: "A local desktop tool for downloading, converting, grabbing frames from video, and organising sound effects. No account is required; the optional AI sorting in the Sound Library only contacts the provider you configure.",
+            detail: "A local desktop tool for downloading, converting, grabbing frames from video, organising sound effects, and shrinking images. No account is required; the optional AI sorting in the Sound Library only contacts the provider you configure.",
           });
         },
       },
@@ -465,6 +483,56 @@ ipcMain.handle("file:trash", async (_event, filepath) => {
 
 ipcMain.handle("frames:get-prefs", () => backend.getFramePrefs());
 ipcMain.handle("frames:set-prefs", (_event, patch) => backend.setFramePrefs(patch));
+
+// ---------- Image compressor ----------
+
+ipcMain.handle("images:browse", async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: "Choose images or folders to compress",
+    properties: ["openFile", "openDirectory", "multiSelections"],
+    filters: [{ name: "Images", extensions: images.IMAGE_EXTENSIONS }],
+  });
+  if (result.canceled || !result.filePaths.length) return { cancelled: true };
+  return images.expandPaths(result.filePaths);
+});
+
+ipcMain.handle("images:expand", (_event, paths) => images.expandPaths(Array.isArray(paths) ? paths : []));
+
+ipcMain.handle("images:read", async (_event, filepath) => {
+  try {
+    return await images.readImage(filepath);
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("images:encode-png", async (_event, { bytes, quantize }) => {
+  try {
+    return { bytes: await images.encodePng(bytes, quantize) };
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("images:save", (_event, payload) => {
+  try {
+    return images.saveCompressed(payload);
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("images:pick-folder", async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: "Save compressed images to…",
+    properties: ["openDirectory", "createDirectory"],
+  });
+  if (result.canceled || !result.filePaths[0]) return { cancelled: true };
+  return { folder: result.filePaths[0] };
+});
+
+ipcMain.handle("images:get-prefs", () => images.getImagePrefs());
+ipcMain.handle("images:set-prefs", (_event, patch) => images.setImagePrefs(patch));
 
 // ---------- UI prefs (theme, etc.) ----------
 
