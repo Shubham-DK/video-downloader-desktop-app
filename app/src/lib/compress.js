@@ -66,7 +66,7 @@ export async function thumbnailUrl(source, height = 72) {
   return URL.createObjectURL(await canvas.convertToBlob({ type: "image/jpeg", quality: 0.8 }));
 }
 
-async function drawCanvas(source, size, format) {
+async function drawCanvas(source, size, format, masks) {
   const resized = size.width !== source.width || size.height !== source.height;
   const bitmap = await createImageBitmap(
     source.blob,
@@ -83,6 +83,18 @@ async function drawCanvas(source, size, format) {
   }
   ctx.drawImage(bitmap, 0, 0);
   bitmap.close();
+  // Redaction boxes replace the pixels before anything is encoded, so nothing
+  // under them survives in the file. Edges are rounded outward to whole
+  // pixels: fillRect on fractional coordinates would antialias the border
+  // and let a sliver of the covered content bleed through at partial opacity.
+  ctx.fillStyle = "#000000";
+  for (const m of masks) {
+    const x0 = Math.floor(m.x * size.width);
+    const y0 = Math.floor(m.y * size.height);
+    const x1 = Math.ceil((m.x + m.w) * size.width);
+    const y1 = Math.ceil((m.y + m.h) * size.height);
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  }
   return canvas;
 }
 
@@ -123,10 +135,11 @@ async function encodeToTarget(canvas, format, targetBytes) {
 
 // settings: { format: "same"|"jpg"|"webp"|"png", mode: "quality"|"target",
 //             quality, targetKB, maxEdge, quantize }
-export async function compress(source, ext, settings) {
+// masks: redaction boxes, normalized 0..1 of the source picture.
+export async function compress(source, ext, settings, masks = []) {
   const format = outputFormat(settings.format, ext);
   const size = fitSize(source.width, source.height, settings.maxEdge);
-  const canvas = await drawCanvas(source, size, format);
+  const canvas = await drawCanvas(source, size, format, masks);
 
   let out;
   if (format === "png") {

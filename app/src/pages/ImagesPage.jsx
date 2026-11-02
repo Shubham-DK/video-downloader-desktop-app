@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FolderOpen, ImagePlus, Loader2, Square, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  Copy,
+  EyeOff,
+  FolderOpen,
+  ImagePlus,
+  Loader2,
+  Square,
+  Trash2,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import RedactOverlay from "@/components/RedactOverlay.jsx";
 import {
   FORMATS,
   MAX_EDGES,
@@ -77,6 +89,7 @@ export default function ImagesPage({
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState({ x: 50, y: 50 });
   const [dragOver, setDragOver] = useState(false);
+  const [redact, setRedact] = useState(false);
 
   const itemsRef = useRef(items);
   itemsRef.current = items;
@@ -244,6 +257,7 @@ export default function ImagesPage({
   }, [selected?.id, selected?.unreadable]);
 
   const encodeKey = JSON.stringify([
+    selected?.masks || [],
     settings.format,
     settings.mode,
     settings.quality,
@@ -265,7 +279,8 @@ export default function ImagesPage({
     setPreviewError("");
     const timer = setTimeout(async () => {
       try {
-        const out = await compress(selSource.source, selected.ext, settingsRef.current);
+        const masks = itemsRef.current.find((r) => r.id === selSource.id)?.masks || [];
+        const out = await compress(selSource.source, selected.ext, settingsRef.current, masks);
         if (token !== previewToken.current) return;
         setPreview((prev) => {
           if (prev?.url) URL.revokeObjectURL(prev.url);
@@ -321,13 +336,16 @@ export default function ImagesPage({
       updateItem(row.id, { status: "working", error: undefined });
       try {
         const source = selSource?.id === row.id ? selSource.source : await loadSource(row.path);
-        const out = await compress(source, row.ext, cfg);
+        const masks = row.masks || [];
+        const redacted = masks.length > 0;
+        const out = await compress(source, row.ext, cfg, masks);
         // A bigger file is never worth writing — an already well-compressed
         // JPEG re-saved at high quality, or a HEIC (far more efficient than
-        // JPEG) under "Same as original". The one exception is a format the
-        // user picked on purpose, e.g. HEIC → JPEG for compatibility.
+        // JPEG) under "Same as original". The exceptions are a format the
+        // user picked on purpose (e.g. HEIC → JPEG for compatibility) and a
+        // redacted image, where the masked copy is the whole point.
         const explicitConversion = cfg.format !== "same" && out.format !== row.ext;
-        if (!explicitConversion && out.blob.size >= row.size) {
+        if (!redacted && !explicitConversion && out.blob.size >= row.size) {
           updateItem(row.id, { status: "skipped", result: { size: out.blob.size } });
         } else {
           const saved = await window.api.imagesSave({
@@ -335,6 +353,7 @@ export default function ImagesPage({
             bytes: new Uint8Array(await out.blob.arrayBuffer()),
             format: out.format,
             folder,
+            redacted,
           });
           if (saved.error) throw new Error(saved.error);
           before += row.size;
@@ -408,10 +427,47 @@ export default function ImagesPage({
     };
   };
 
+  // ---------- redaction ----------
+
+  // Editing boxes makes any earlier result stale, so the image goes back into
+  // the "to compress" batch.
+  const setMasks = useCallback((id, masks) => {
+    setItems((rows) =>
+      rows.map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              masks,
+              status: r.status === "done" || r.status === "skipped" ? "pending" : r.status,
+            }
+          : r
+      )
+    );
+  }, []);
+
+  const commitMasks = useCallback(
+    (masks) => selectedId && setMasks(selectedId, masks),
+    [selectedId, setMasks]
+  );
+
+  const copyMasksToAll = () => {
+    const masks = selected?.masks || [];
+    const others = itemsRef.current.filter((r) => r.id !== selectedId);
+    for (const r of others) setMasks(r.id, masks);
+    onStatus(
+      `Copied ${masks.length} box${masks.length === 1 ? "" : "es"} to ${others.length} other image${others.length === 1 ? "" : "s"}`
+    );
+  };
+
+  const toggleRedact = () => {
+    setZoom(false);
+    setRedact((r) => !r);
+  };
+
   // Unzoomed, dragging anywhere moves the split. Zoomed, the pointer pans (the
   // zoom is anchored under it) and only the handle moves the split.
   const onStageDown = (e) => {
-    if (!selSource || e.button !== 0) return;
+    if (!selSource || redact || e.button !== 0) return;
     if (zoom && !e.target.closest("[data-split-handle]")) return;
     dragging.current = true;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -438,7 +494,10 @@ export default function ImagesPage({
         e.target.closest("input, textarea, [role=combobox], [role=listbox]")
       )
         return;
-      if (e.key === "z" && !e.metaKey && !e.ctrlKey) setZoom((z) => !z);
+      const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+      if (e.key === "z" && plain && !redact) setZoom((z) => !z);
+      if (e.key === "r" && plain && selected && !selected.unreadable) toggleRedact();
+      if (e.key === "Escape" && redact) setRedact(false);
       if ((e.key === "ArrowDown" || e.key === "ArrowUp") && items.length) {
         e.preventDefault();
         const idx = items.findIndex((r) => r.id === selectedId);
@@ -449,7 +508,7 @@ export default function ImagesPage({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, items, selectedId]);
+  }, [active, items, selectedId, redact, selected]);
 
   const layerStyle = zoom
     ? { transform: `scale(${zoomScale})`, transformOrigin: `${origin.x}% ${origin.y}%` }
@@ -513,10 +572,28 @@ export default function ImagesPage({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
-                    variant={zoom ? "secondary" : "ghost"}
+                    variant={redact ? "default" : "ghost"}
                     size="sm"
                     className="h-7"
                     disabled={!selSource}
+                    onClick={toggleRedact}
+                    data-tour="img-redact"
+                  >
+                    <EyeOff />
+                    {redact ? "Done" : "Redact"}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Cover ID numbers, addresses, faces… with solid black boxes (R)
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant={zoom ? "secondary" : "ghost"}
+                    size="sm"
+                    className="h-7"
+                    disabled={!selSource || redact}
                     onClick={() => setZoom((z) => !z)}
                   >
                     {zoom ? <ZoomOut /> : <ZoomIn />}
@@ -534,13 +611,13 @@ export default function ImagesPage({
             ref={stageRef}
             className={cn(
               "relative min-h-0 flex-1 touch-none select-none overflow-hidden bg-stage",
-              selSource && (zoom ? "cursor-zoom-out" : "cursor-ew-resize")
+              selSource && !redact && (zoom ? "cursor-zoom-out" : "cursor-ew-resize")
             )}
             onPointerDown={onStageDown}
             onPointerMove={onStageMove}
             onPointerUp={onStageUp}
             onPointerCancel={onStageUp}
-            onDoubleClick={selSource ? toggleZoom : undefined}
+            onDoubleClick={selSource && !redact ? toggleZoom : undefined}
           >
             {selSource ? (
               <>
@@ -553,7 +630,17 @@ export default function ImagesPage({
                     style={layerStyle}
                   />
                 </div>
-                {shown && (
+                {redact && (
+                  <RedactOverlay
+                    key={selSource.id}
+                    stageRef={stageRef}
+                    width={selSource.source.width}
+                    height={selSource.source.height}
+                    masks={selected?.masks || []}
+                    onCommit={commitMasks}
+                  />
+                )}
+                {shown && !redact && (
                   <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${split}%)` }}>
                     <img
                       src={shown.url}
@@ -564,22 +651,26 @@ export default function ImagesPage({
                     />
                   </div>
                 )}
-                <div
-                  data-split-handle
-                  className="absolute inset-y-0 z-10 w-4 -translate-x-1/2 cursor-ew-resize"
-                  style={{ left: `${split}%` }}
-                >
-                  <div className="mx-auto h-full w-0.5 bg-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.35)]" />
-                  <div className="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-black/50 shadow" />
-                </div>
-                <span className="pointer-events-none absolute left-2 top-2 rounded-[3px] bg-black/60 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
-                  ORIGINAL · {formatBytes(selected?.size)}
+                {!redact && (
+                  <div
+                    data-split-handle
+                    className="absolute inset-y-0 z-10 w-4 -translate-x-1/2 cursor-ew-resize"
+                    style={{ left: `${split}%` }}
+                  >
+                    <div className="mx-auto h-full w-0.5 bg-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.35)]" />
+                    <div className="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-black/50 shadow" />
+                  </div>
+                )}
+                <span className="pointer-events-none absolute left-2 top-2 z-20 rounded-[3px] bg-black/60 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                  {redact ? "REDACT · DRAG TO COVER" : `ORIGINAL · ${formatBytes(selected?.size)}`}
                 </span>
-                <span className="pointer-events-none absolute right-2 top-2 rounded-[3px] bg-crop px-1.5 py-0.5 font-mono text-[10px] font-bold text-black">
-                  {shown
-                    ? `${FORMATS[shown.format].label.toUpperCase()} · ${formatBytes(shown.size)}`
-                    : "…"}
-                </span>
+                {!redact && (
+                  <span className="pointer-events-none absolute right-2 top-2 rounded-[3px] bg-crop px-1.5 py-0.5 font-mono text-[10px] font-bold text-black">
+                    {shown
+                      ? `${FORMATS[shown.format].label.toUpperCase()} · ${formatBytes(shown.size)}`
+                      : "…"}
+                  </span>
+                )}
               </>
             ) : (
               <button
@@ -600,7 +691,46 @@ export default function ImagesPage({
           </div>
 
           <div className="flex min-h-10 flex-none flex-wrap items-center gap-x-4 gap-y-1 border-t px-3.5 py-2 font-mono text-[11.5px] tabular-nums">
-            {selected && shown && !previewError ? (
+            {redact && selected ? (
+              <>
+                <span className="font-sans text-muted-foreground">
+                  {(selected.masks || []).length
+                    ? `${selected.masks.length} box${selected.masks.length === 1 ? "" : "es"} — drag to move, corners to resize, Delete removes the selected one.`
+                    : "Drag over anything sensitive — ID numbers, names, addresses, signatures, faces, barcodes."}
+                </span>
+                <div className="ml-auto flex items-center gap-1.5 font-sans">
+                  {items.length > 1 && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7"
+                          onClick={copyMasksToAll}
+                          disabled={!(selected.masks || []).length}
+                        >
+                          <Copy />
+                          Use on all images
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        Replace every other image's boxes with these — for scans with the same
+                        layout
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7"
+                    onClick={() => commitMasks([])}
+                    disabled={!(selected.masks || []).length}
+                  >
+                    Clear boxes
+                  </Button>
+                </div>
+              </>
+            ) : selected && shown && !previewError ? (
               <>
                 <span className="text-muted-foreground">
                   {selected.width}×{selected.height} · {formatBytes(selected.size)}
@@ -617,6 +747,7 @@ export default function ImagesPage({
                   </span>
                 )}
                 {shown.size >= selected.size &&
+                  !selected.masks?.length &&
                   (settings.format === "same" || shown.format === selected.ext) && (
                     <span className="font-sans text-muted-foreground">
                       Bigger than the original, so this image will be left as it is.
@@ -715,6 +846,12 @@ export default function ImagesPage({
                   <div className="truncate font-mono text-[10.5px] tabular-nums text-muted-foreground">
                     {row.width ? `${row.width}×${row.height} · ` : ""}
                     {formatBytes(row.size)}
+                    {row.masks?.length > 0 && (
+                      <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-[3px] bg-foreground px-1 font-sans text-[9.5px] font-bold text-background">
+                        <EyeOff className="size-2.5" />
+                        {row.masks.length}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="text-right font-mono text-[11px] tabular-nums">
@@ -1016,7 +1153,8 @@ export default function ImagesPage({
 
             <p className="m-0 text-[11px] leading-snug text-muted-foreground">
               Originals are never changed. Camera details and GPS location are stripped from the new
-              files.
+              files. Redacted copies are saved as “-redacted”, with the boxes burned into the
+              pixels.
             </p>
           </CardContent>
         </Card>

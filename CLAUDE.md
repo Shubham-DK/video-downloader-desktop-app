@@ -87,7 +87,8 @@ reachable from **Help → What's New**.
 | `app/src/index.css` | Tailwind v4 entry (`@import "tailwindcss"`) plus the operator-console theme tokens — standard shadcn CSS variables (`--background`, `--primary`, `--border`, …) in oklch on `:root`/`.dark`, plus app-specific `--panel-head`, `--inset`, `--crop`, `--ok`, `--stage`. No `tailwind.config.js` — v4 is configured in this file via `@theme inline`. |
 | `app/src/pages/DownloadPage.jsx` | Download & Convert page: URL info fetch, quality/format picking, job cards, progress. |
 | `app/src/pages/FramesPage.jsx` | Frame Grabber page: video preview, seek queue, filmstrip scrubbing, crop overlay, capture. |
-| `app/src/pages/ImagesPage.jsx` | Image Compressor page: file list, live before/after split compare with 100% zoom, settings, batch save. |
+| `app/src/pages/ImagesPage.jsx` | Image Compressor page: file list, live before/after split compare with 100% zoom, Redact mode, settings, batch save. |
+| `app/src/components/RedactOverlay.jsx` | Draw/move/resize black redaction boxes over the letterboxed picture. Boxes are normalized (0..1) per image and burned into pixels by `compress.js` (edges rounded outward to whole pixels so no antialiased sliver leaks) before encoding. |
 | `app/src/lib/compress.js` | Renderer-side encoding: decode via `createImageBitmap` (applies EXIF orientation, drops metadata), resize, JPEG/WebP through `OffscreenCanvas.convertToBlob`, binary search for target size; PNG goes to `lib/images.js`. |
 | `app/src/components/` | `CropOverlay.jsx` (imperative overlay positioning), `Filmstrip.jsx` (thumbnail strip + `reqId` staleness guard), plus download/convert cards. |
 | `app/src/components/ui/` | shadcn/ui primitives (button, card, select, tooltip, progress, scroll-area, …) built on Radix UI. |

@@ -43,7 +43,7 @@ export const TOURS = {
         target: "nav-images",
         placement: "right",
         title: "Image Compressor",
-        body: "Shrink photos and graphics for upload — by quality or to a target file size — and compare before and after side by side.",
+        body: "Shrink photos and graphics for upload — by quality or to a target file size — compare before and after, and black out private details on IDs and documents.",
       },
       {
         target: "collapse",
@@ -274,6 +274,13 @@ export const TOURS = {
         placement: "left",
         title: "Choose how small",
         body: "Pick a quality, or give a target like 500 KB and the app finds the best quality that fits — handy for upload limits. Resize the longest side for big savings, and switch to WebP for the smallest files.",
+      },
+      {
+        page: "images",
+        target: "img-redact",
+        placement: "bottom",
+        title: "Hide what's private",
+        body: "Sharing a passport, ID card or bank statement? Press Redact (or R) and drag black boxes over numbers, names, signatures or faces. The boxes are burned into the saved pixels — nothing underneath can be recovered — and the copy is named “-redacted”. “Use on all images” copies the boxes to every scan with the same layout.",
       },
       {
         page: "images",
