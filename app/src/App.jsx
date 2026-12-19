@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Aperture, AudioLines, CircleHelp, Download, Film, ImageDown, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import { Aperture, AudioLines, CircleHelp, Download, Film, ImageDown, Monitor, Moon, PanelLeftClose, PanelLeftOpen, ScanFace, Sun, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import Tour, { TourPicker } from "@/components/Tour.jsx";
@@ -8,6 +8,7 @@ import DownloadPage from "@/pages/DownloadPage.jsx";
 import FramesPage from "@/pages/FramesPage.jsx";
 import ImagesPage from "@/pages/ImagesPage.jsx";
 import SfxPage from "@/pages/SfxPage.jsx";
+import TrackingPage from "@/pages/TrackingPage.jsx";
 import { PAGE_TOUR, TOURS } from "@/lib/tours";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ const PAGES = [
   { id: "frames", label: "Frame Grabber", icon: Film },
   { id: "sfx", label: "Sound Library", icon: AudioLines },
   { id: "images", label: "Image Compressor", icon: ImageDown },
+  { id: "tracking", label: "Tracking Overlays", icon: ScanFace },
 ];
 
 const THEMES = ["system", "dark", "light"];
@@ -319,6 +321,9 @@ export default function App() {
             </div>
             <div className={cn("h-full", page !== "images" && "hidden")}>
               <ImagesPage onStatus={pushStatus} registerMenu={registerMenu} active={page === "images"} />
+            </div>
+            <div className={cn("h-full", page !== "tracking" && "hidden")}>
+              <TrackingPage onStatus={pushStatus} registerMenu={registerMenu} active={page === "tracking"} />
             </div>
           </div>
         </div>

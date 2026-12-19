@@ -7,6 +7,7 @@ const frames = require("./lib/frames");
 const images = require("./lib/images");
 const sfx = require("./lib/sfx");
 const sfxAi = require("./lib/ai");
+const tracking = require("./lib/tracking");
 
 app.setName("Creator Toolkit");
 
@@ -52,6 +53,10 @@ app.on("before-quit", () => sfx.flush());
 
 // HEIC/TIFF files are converted to PNG in a temp folder for the compressor.
 app.on("will-quit", () => images.cleanup());
+
+// Tracking engine runs live in their own process groups (so a cancel reaches
+// the worker processes too), which also means they would outlive the app.
+app.on("will-quit", () => tracking.cancelAll());
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
@@ -190,6 +195,11 @@ function buildAppMenu() {
         accelerator: "CmdOrCtrl+4",
         click: () => sendMenuAction("page-images"),
       },
+      {
+        label: "Tracking Overlays",
+        accelerator: "CmdOrCtrl+5",
+        click: () => sendMenuAction("page-tracking"),
+      },
       { type: "separator" },
       {
         label: "Toggle Theme",
@@ -237,6 +247,10 @@ function buildAppMenu() {
         label: "Image Compressor Tour",
         click: () => sendMenuAction("tour-images"),
       },
+      {
+        label: "Tracking Overlays Tour",
+        click: () => sendMenuAction("tour-tracking"),
+      },
       { type: "separator" },
       {
         label: "What's New",
@@ -250,7 +264,7 @@ function buildAppMenu() {
             type: "info",
             title: "Creator Toolkit",
             message: "Creator Toolkit",
-            detail: "A local desktop tool for downloading, converting, grabbing frames from video, organising sound effects, and shrinking images. No account is required; the optional AI sorting in the Sound Library only contacts the provider you configure.",
+            detail: "A local desktop tool for downloading, converting, grabbing frames from video, organising sound effects, shrinking images, and making motion-tracked overlays. No account is required; the optional AI sorting in the Sound Library only contacts the provider you configure.",
           });
         },
       },
@@ -349,6 +363,7 @@ async function describeVideo(filepath) {
       name: path.basename(filepath),
       url: pathToFileURL(filepath).href,
       captureFolder: frames.captureFolderFor(filepath),
+      overlayFolder: tracking.overlayFolderFor(filepath),
       ...info,
     };
   } catch (e) {
@@ -533,6 +548,145 @@ ipcMain.handle("images:pick-folder", async () => {
 
 ipcMain.handle("images:get-prefs", () => images.getImagePrefs());
 ipcMain.handle("images:set-prefs", (_event, patch) => images.setImagePrefs(patch));
+
+// ---------- Tracking overlays ----------
+
+// One update channel for all three job kinds (engine setup, render, style
+// still); `kind` tells the renderer which one a patch belongs to.
+function startTrackingJob(kind, fn, payload) {
+  const jobId = backend.newJobId();
+  fn(payload || {}, (patch) => sendToRenderer("tracking:update", { jobId, kind, ...patch }), jobId);
+  return { job_id: jobId };
+}
+
+ipcMain.handle("tracking:status", async () => {
+  try {
+    return await tracking.engineStatus();
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("tracking:styles", () => {
+  try {
+    return { styles: tracking.listStyles() };
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("tracking:setup", (_event, opts) => startTrackingJob("setup", tracking.setupEngine, opts));
+ipcMain.handle("tracking:still", (_event, payload) => startTrackingJob("still", tracking.styleStill, payload));
+ipcMain.handle("tracking:cancel", (_event, jobId) => tracking.cancelJob(jobId));
+ipcMain.handle("tracking:cancel-all", () => tracking.cancelAll());
+ipcMain.handle("tracking:runs", () => tracking.listRuns());
+ipcMain.handle("tracking:clear-finished", () => tracking.clearFinished());
+ipcMain.handle("tracking:concurrency", (_event, n) => (n ? tracking.setConcurrency(n) : tracking.getConcurrency()));
+
+ipcMain.handle("tracking:plan", async (_event, payload) => {
+  try {
+    return await tracking.planRun(payload || {});
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+const GB = 1024 ** 3;
+const fmtGB = (b) => `${(b / GB).toFixed(b >= 10 * GB ? 0 : 1)} GB`;
+
+// Everything that needs a decision from the user happens here, before the
+// run is queued: a read-only source folder, earlier overlays for the same
+// clip, and disk space for ProRes 4444.
+ipcMain.handle("tracking:run", async (_event, payload) => {
+  try {
+    const status = await tracking.engineStatus();
+    if (!status.ready) return { error: "Set up the tracking engine first." };
+    if (!status.encoders.prores) {
+      return { error: "Your ffmpeg can't write ProRes 4444 (prores_ks). Reinstall it with: brew reinstall ffmpeg" };
+    }
+    if (payload.captions && payload.captions.mode === "auto" && !status.captions) {
+      return { error: "Captions need the speech-to-text add-on. Press “Add captions support” first." };
+    }
+    const req = { ...payload, webm: payload.webm && status.encoders.vp9, preview: payload.preview && status.encoders.x264 };
+    let plan = await tracking.planRun(req);
+
+    if (!plan.writable) {
+      const res = await dialog.showOpenDialog(mainWindow, {
+        title: "Choose where to save the overlays",
+        message: `The folder holding ${path.basename(req.path)} is read-only. Choose another folder for the overlays.`,
+        properties: ["openDirectory", "createDirectory"],
+      });
+      if (res.canceled || !res.filePaths[0]) return { cancelled: true };
+      plan = await tracking.planRun({ ...req, outRoot: path.join(res.filePaths[0], path.basename(plan.defaultRoot)) });
+      if (!plan.writable) return { error: "That folder isn't writable either." };
+    }
+
+    let decision = "new";
+    if (plan.existing.length) {
+      const { response } = await dialog.showMessageBox(mainWindow, {
+        type: "question",
+        buttons: ["Replace", "Keep Both", "Cancel"],
+        defaultId: 0,
+        cancelId: 2,
+        message: `${path.basename(req.path)} already has ${plan.existing.join(" + ")} overlays.`,
+        detail:
+          "Replace overwrites those layers (the tracking is reused, so it's faster). Keep Both writes a new “-overlays (2)” folder and leaves the old one alone.",
+      });
+      if (response === 2) return { cancelled: true };
+      decision = response === 0 ? "replace" : "keep";
+    }
+
+    if (plan.free !== null && plan.estimate > plan.free) {
+      await dialog.showMessageBox(mainWindow, {
+        type: "warning",
+        message: "Not enough disk space",
+        detail: `These overlays could need up to ${fmtGB(plan.estimate)} (ProRes 4444 with transparency), and only ${fmtGB(plan.free)} is free on that disk. Free some space, choose fewer layers, or trim the clip.`,
+      });
+      return { cancelled: true };
+    }
+    const long = (plan.source.duration || 0) > 600;
+    if (plan.estimate > 20 * GB || (plan.free !== null && plan.estimate > plan.free * 0.5) || long) {
+      const { response } = await dialog.showMessageBox(mainWindow, {
+        type: "warning",
+        buttons: ["Continue", "Cancel"],
+        defaultId: 0,
+        cancelId: 1,
+        message: `This will write up to ${fmtGB(plan.estimate)}.`,
+        detail: `ProRes 4444 with transparency is large — roughly 15 MB per second of 4K per layer.${long ? " This is a long clip, so tracking will also take a while." : ""}${plan.free !== null ? ` ${fmtGB(plan.free)} is free.` : ""}`,
+      });
+      if (response === 1) return { cancelled: true };
+    }
+
+    const trackers = (req.trackers || []).filter((t) => status.modes.includes(t));
+    const root = tracking.prepareRoot(plan.root, trackers, decision);
+    const jobId = backend.newJobId();
+    tracking.enqueueRun(
+      { ...req, trackers, outRoot: root, source: plan.source },
+      (job) => sendToRenderer("tracking:update", { jobId, kind: "run", job }),
+      jobId
+    );
+    return { job_id: jobId, root };
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("tracking:list-outputs", (_event, videoPath, root) => {
+  try {
+    return tracking.listOutputs(videoPath, root);
+  } catch (e) {
+    return { error: e.message || String(e) };
+  }
+});
+
+ipcMain.handle("tracking:open-folder", async (_event, folder) => {
+  if (!folder || !fs.existsSync(folder)) return { error: "That folder doesn't exist yet." };
+  const err = await shell.openPath(folder);
+  return err ? { error: err } : { ok: true };
+});
+
+ipcMain.handle("tracking:get-prefs", () => tracking.getPrefs());
+ipcMain.handle("tracking:set-prefs", (_event, patch) => tracking.setPrefs(patch || {}));
 
 // ---------- UI prefs (theme, etc.) ----------
 

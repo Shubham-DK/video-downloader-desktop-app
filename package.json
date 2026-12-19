@@ -1,7 +1,7 @@
 {
   "name": "creator-toolkit",
   "version": "0.2.0",
-  "description": "Creator Toolkit \u2014 local video downloader, converter, and frame grabber backed by yt-dlp and ffmpeg",
+  "description": "Creator Toolkit \u2014 local video downloader, converter, frame grabber and motion-tracking overlay maker backed by yt-dlp, ffmpeg and MediaPipe",
   "main": "main.js",
   "private": true,
   "scripts": {
@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "sync:engine": "bash scripts/sync-tracking-engine.sh"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
@@ -43,6 +44,18 @@
       "preload.js",
       "lib/**/*",
       "dist-renderer/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "engine",
+        "to": "engine",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.pyc",
+          "!**/.venv/**"
+        ]
+      }
     ],
     "mac": {
       "category": "public.app-category.utilities",

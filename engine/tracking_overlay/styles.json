@@ -1,0 +1,374 @@
+{
+ "_doc": "Colour/look presets shared by ALL renderers (lip_outline, trail, skeleton, panel, captions). RGB 0-255. Lip keys left out are derived from 'core'; caption keys from 'accent'. gradient = [start,end] colours (lips: left->right corner; trail: tail->head). glow_mult = default glow strength, dark_alpha = dark legibility edge. Optional look keys: pattern ('none'|'hex' lattice inside the lips with a sweeping brightness wave), pattern_color, marker_shape ('ring'|'hex'), line_scale (line thickness factor), pulse (true/false travelling light).",
+ "neon-green": {
+  "desc": "Signature neon green (default)",
+  "core": [
+   118,
+   255,
+   96
+  ],
+  "glow": [
+   70,
+   255,
+   110
+  ],
+  "hot": [
+   232,
+   255,
+   226
+  ],
+  "dark": [
+   4,
+   28,
+   12
+  ],
+  "pulse": [
+   190,
+   255,
+   190
+  ],
+  "pulse_hot": [
+   245,
+   255,
+   240
+  ],
+  "spark": [
+   250,
+   255,
+   248
+  ],
+  "accent": [
+   124,
+   255,
+   104
+  ],
+  "highlight": [
+   124,
+   255,
+   104
+  ],
+  "text": [
+   255,
+   255,
+   255
+  ],
+  "glow_mult": 1.0,
+  "dark_alpha": 0.42
+ },
+ "cyan": {
+  "desc": "Cool cyan HUD / sci-fi scan",
+  "core": [
+   40,
+   226,
+   255
+  ],
+  "glow": [
+   0,
+   190,
+   255
+  ],
+  "hot": [
+   222,
+   250,
+   255
+  ],
+  "dark": [
+   0,
+   16,
+   28
+  ],
+  "accent": [
+   70,
+   228,
+   255
+  ],
+  "highlight": [
+   70,
+   228,
+   255
+  ],
+  "text": [
+   255,
+   255,
+   255
+  ],
+  "glow_mult": 1.0,
+  "dark_alpha": 0.42
+ },
+ "magenta": {
+  "desc": "Hot pink / magenta",
+  "core": [
+   255,
+   84,
+   222
+  ],
+  "glow": [
+   255,
+   40,
+   200
+  ],
+  "hot": [
+   255,
+   226,
+   248
+  ],
+  "dark": [
+   30,
+   2,
+   24
+  ],
+  "accent": [
+   255,
+   110,
+   226
+  ],
+  "highlight": [
+   255,
+   110,
+   226
+  ],
+  "text": [
+   255,
+   255,
+   255
+  ],
+  "glow_mult": 1.0,
+  "dark_alpha": 0.42
+ },
+ "amber": {
+  "desc": "Warm amber / gold terminal",
+  "core": [
+   255,
+   186,
+   48
+  ],
+  "glow": [
+   255,
+   146,
+   20
+  ],
+  "hot": [
+   255,
+   244,
+   214
+  ],
+  "dark": [
+   32,
+   16,
+   0
+  ],
+  "accent": [
+   255,
+   192,
+   64
+  ],
+  "highlight": [
+   255,
+   192,
+   64
+  ],
+  "text": [
+   255,
+   255,
+   255
+  ],
+  "glow_mult": 0.9,
+  "dark_alpha": 0.45
+ },
+ "red-forensic": {
+  "desc": "Forensic red, tense / investigative",
+  "core": [
+   255,
+   64,
+   58
+  ],
+  "glow": [
+   255,
+   30,
+   30
+  ],
+  "hot": [
+   255,
+   222,
+   216
+  ],
+  "dark": [
+   30,
+   0,
+   0
+  ],
+  "accent": [
+   255,
+   86,
+   72
+  ],
+  "highlight": [
+   255,
+   86,
+   72
+  ],
+  "text": [
+   255,
+   255,
+   255
+  ],
+  "glow_mult": 0.85,
+  "dark_alpha": 0.5
+ },
+ "ice-white": {
+  "desc": "Minimal clean white line, subtle glow",
+  "core": [
+   244,
+   248,
+   255
+  ],
+  "glow": [
+   190,
+   214,
+   255
+  ],
+  "hot": [
+   255,
+   255,
+   255
+  ],
+  "dark": [
+   8,
+   12,
+   22
+  ],
+  "pulse": [
+   225,
+   236,
+   255
+  ],
+  "pulse_hot": [
+   255,
+   255,
+   255
+  ],
+  "spark": [
+   255,
+   255,
+   255
+  ],
+  "accent": [
+   226,
+   236,
+   255
+  ],
+  "highlight": [
+   150,
+   200,
+   255
+  ],
+  "text": [
+   255,
+   255,
+   255
+  ],
+  "glow_mult": 0.35,
+  "dark_alpha": 0.5
+ },
+ "gradient": {
+  "desc": "Cyan -> magenta gradient along the contour",
+  "gradient": [
+   [
+    40,
+    226,
+    255
+   ],
+   [
+    255,
+    84,
+    222
+   ]
+  ],
+  "core": [
+   150,
+   150,
+   240
+  ],
+  "accent": [
+   70,
+   228,
+   255
+  ],
+  "highlight": [
+   255,
+   110,
+   226
+  ],
+  "text": [
+   255,
+   255,
+   255
+  ],
+  "glow_mult": 1.0,
+  "dark_alpha": 0.42
+ },
+ "white-hex": {
+  "desc": "Crisp white line + ice hexagon lattice, hex markers",
+  "core": [
+   255,
+   255,
+   255
+  ],
+  "glow": [
+   255,
+   255,
+   255
+  ],
+  "hot": [
+   255,
+   255,
+   255
+  ],
+  "dark": [
+   10,
+   14,
+   20
+  ],
+  "pulse": [
+   235,
+   244,
+   255
+  ],
+  "pulse_hot": [
+   255,
+   255,
+   255
+  ],
+  "spark": [
+   255,
+   255,
+   255
+  ],
+  "accent": [
+   214,
+   236,
+   255
+  ],
+  "highlight": [
+   150,
+   205,
+   255
+  ],
+  "text": [
+   255,
+   255,
+   255
+  ],
+  "glow_mult": 0.45,
+  "dark_alpha": 0.35,
+  "pattern": "hex",
+  "pattern_color": [
+   214,
+   236,
+   255
+  ],
+  "marker_shape": "hex",
+  "line_scale": 0.55,
+  "pulse_on": false
+ }
+}

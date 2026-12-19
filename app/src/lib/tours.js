@@ -13,13 +13,13 @@ export const TOURS = {
     steps: [
       {
         title: "Welcome to Creator Toolkit",
-        body: "Four tools for the fiddly parts of making videos: get media, grab perfect frames, find the right sound, and shrink images. Everything runs on your Mac — no account, no uploads.",
+        body: "Five tools for the fiddly parts of making videos: get media, grab perfect frames, find the right sound, shrink images, and make motion-tracked overlays. Everything runs on your Mac — no account, no uploads.",
       },
       {
         target: "rail",
         placement: "right",
         title: "Your tools",
-        body: "Switch tools from the sidebar, or press ⌘1 to ⌘4. Each tool keeps its state while you're away — an open video stays open and a download keeps running.",
+        body: "Switch tools from the sidebar, or press ⌘1 to ⌘5. Each tool keeps its state while you're away — an open video stays open and a download keeps running.",
       },
       {
         target: "nav-download",
@@ -44,6 +44,12 @@ export const TOURS = {
         placement: "right",
         title: "Image Compressor",
         body: "Shrink photos and graphics for upload — by quality or to a target file size — compare before and after, and black out private details on IDs and documents.",
+      },
+      {
+        target: "nav-tracking",
+        placement: "right",
+        title: "Tracking Overlays",
+        body: "Track lips, a fingertip or a pen in any clip and get transparent overlay videos — the “AI lip reading” and handwriting-reconstruction look — ready to stack in Resolve, Premiere or Final Cut.",
       },
       {
         target: "collapse",
@@ -298,9 +304,64 @@ export const TOURS = {
       },
     ],
   },
+  tracking: {
+    id: "tracking",
+    title: "Tracking Overlays",
+    blurb: "Motion-tracked overlay videos, made on your Mac.",
+    steps: [
+      {
+        page: "tracking",
+        target: "trk-engine",
+        placement: "left",
+        title: "One-time setup",
+        body: "Tracking uses Google's MediaPipe, which runs locally — free, offline, no API key. The first time, press Set up to install it into the app's own Python environment (about 150 MB). It needs Python 3.9–3.12 on your Mac.",
+      },
+      {
+        page: "tracking",
+        target: "trk-clip",
+        placement: "right",
+        title: "Open a clip",
+        body: "Drop a video here or press Open. Phone footage is fine — rotation and HDR are handled, and the overlays come out at the clip's exact size, frame rate and length.",
+      },
+      {
+        page: "tracking",
+        target: "trk-trackers",
+        placement: "top",
+        title: "Choose what to track",
+        body: "Lips, a fingertip or a pen tip — pick several and each becomes its own layer. For a pen, pause where the cap is clearly visible and click it with “Pick pen colour”.",
+      },
+      {
+        page: "tracking",
+        target: "trk-style",
+        placement: "left",
+        title: "Make it yours",
+        body: "Pick a look (white hexagon, neon green, cyan…), change the accent colour, glow and line weight, and press Preview style to see one frame before rendering. The first preview tracks the clip; the render reuses that work.",
+      },
+      {
+        page: "tracking",
+        target: "trk-options",
+        placement: "left",
+        title: "Captions and outputs",
+        body: "Auto-transcribe speech into a translated “read from the lips” caption layer, flip mirrored front-camera handwriting, and add WebM copies, a combined layer or a preview MP4.",
+      },
+      {
+        page: "tracking",
+        target: "trk-run",
+        placement: "left",
+        title: "Stack them in your editor",
+        body: "Files land next to the clip in a “-overlays” folder: transparent ProRes 4444 layers you place above the clip at the same start frame. To zoom, nest the clip with the tracked layers and zoom the nest; keep captions outside.",
+      },
+    ],
+  },
 };
 
-export const TOUR_ORDER = ["overview", "download", "frames", "sfx", "images"];
+export const TOUR_ORDER = ["overview", "download", "frames", "sfx", "images", "tracking"];
 
 // The tour offered the first time each page is opened.
-export const PAGE_TOUR = { download: "download", frames: "frames", sfx: "sfx", images: "images" };
+export const PAGE_TOUR = {
+  download: "download",
+  frames: "frames",
+  sfx: "sfx",
+  images: "images",
+  tracking: "tracking",
+};

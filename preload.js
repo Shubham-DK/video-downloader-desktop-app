@@ -83,6 +83,28 @@ contextBridge.exposeInMainWorld("api", {
   imagesGetPrefs: () => ipcRenderer.invoke("images:get-prefs"),
   imagesSetPrefs: (patch) => ipcRenderer.invoke("images:set-prefs", patch),
 
+  // Tracking overlays
+  trackingStatus: () => ipcRenderer.invoke("tracking:status"),
+  trackingStyles: () => ipcRenderer.invoke("tracking:styles"),
+  trackingSetup: (opts) => ipcRenderer.invoke("tracking:setup", opts),
+  trackingRun: (payload) => ipcRenderer.invoke("tracking:run", payload),
+  trackingStill: (payload) => ipcRenderer.invoke("tracking:still", payload),
+  trackingCancel: (jobId) => ipcRenderer.invoke("tracking:cancel", jobId),
+  trackingCancelAll: () => ipcRenderer.invoke("tracking:cancel-all"),
+  trackingRuns: () => ipcRenderer.invoke("tracking:runs"),
+  trackingClearFinished: () => ipcRenderer.invoke("tracking:clear-finished"),
+  trackingConcurrency: (n) => ipcRenderer.invoke("tracking:concurrency", n),
+  trackingPlan: (payload) => ipcRenderer.invoke("tracking:plan", payload),
+  trackingListOutputs: (videoPath, root) => ipcRenderer.invoke("tracking:list-outputs", videoPath, root),
+  trackingGetPrefs: () => ipcRenderer.invoke("tracking:get-prefs"),
+  trackingSetPrefs: (patch) => ipcRenderer.invoke("tracking:set-prefs", patch),
+  openFolder: (folder) => ipcRenderer.invoke("tracking:open-folder", folder),
+  onTrackingUpdate: (callback) => {
+    const listener = (_event, data) => callback(data);
+    ipcRenderer.on("tracking:update", listener);
+    return () => ipcRenderer.removeListener("tracking:update", listener);
+  },
+
   writeClipboard: (text) => ipcRenderer.invoke("clipboard:write", text),
   readClipboard: () => ipcRenderer.invoke("clipboard:read"),
 

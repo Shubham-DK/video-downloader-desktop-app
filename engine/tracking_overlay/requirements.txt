@@ -1,0 +1,12 @@
+# pinned, known-good on macOS arm64 with Python 3.9-3.12
+mediapipe==0.10.21
+numpy==1.26.4
+opencv-contrib-python==4.11.0.86
+scipy==1.13.1
+pillow==11.3.0
+protobuf==4.25.9
+faster-whisper==1.2.1
+ctranslate2==4.9.4
+av==15.1.0
+onnxruntime==1.19.2
+tokenizers==0.22.2
